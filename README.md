@@ -18,6 +18,8 @@ Start the receiver before playing the recording from the beginning. The normal l
 
 ## Command-line cassette encoder
 
+Download a standalone build for [Linux x86-64](Release/easydrf-encode-linux-x86_64.tar.gz?raw=1) or [Windows x86-64](Release/easydrf-encode-windows-x86_64.zip?raw=1). Extract the archive and run the executable from a terminal.
+
 `easydrf-encode` runs natively on Linux and Windows. It takes all settings on the command line and writes a 48 kHz, signed 16-bit recording. Choose WAV or lossless FLAC by the output extension. Both containers carry the same PCM. The default recording has identical left and right channels.
 
 ```sh
