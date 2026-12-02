@@ -2389,7 +2389,6 @@ void CALLBACK TimerProc(HWND hwnd, UINT nMsg, UINT nIDEvent, DWORD dwTime)
 					wsprintf(tempstr, "%c/%c/%d/%d/2.%d", robmode, interl, qam, prot, specocc);
 					SendMessage(GetDlgItem(hwnd, IDC_EDIT2), WM_SETTEXT, 0, (LPARAM)tempstr);
 
-					DMmodehash = robmode + specocc * 4 + qam * 16 + max((ECCmode - 3), 0) * 32; //compute a mode hash to add to the TID in RS modes - DM =============================================================================================
 
 					//send debugging info to stats window DM
 					if (TransmParam->Service[0].eAudDataFlag == CParameter::SF_AUDIO) {

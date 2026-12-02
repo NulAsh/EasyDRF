@@ -48,7 +48,10 @@ void CDataEncoder::GeneratePacket(CVector<_BINARY>& vecbiPacket, bool idle)
 		iCurDataPointer = 0;
 	}
 	const int remaining = idle ? 0 : vecbiCurDataUnit.Size() - iCurDataPointer;
-	const int used = remaining < iPacketLen ? remaining : iPacketLen;
+	// A padded packet has only one byte for its useful-byte count.
+	// Full packets do not carry that count and can use the full data field.
+	const int used = remaining >= iPacketLen ? iPacketLen :
+		(std::min)(remaining, 255 * SIZEOF__BYTE);
 
 	// A padded, first-and-last packet with a zero byte count is a DRM idle packet.
 	// Value-initialize the entire packet, including padding and the CRC field.
@@ -83,6 +86,16 @@ void CDataEncoder::GeneratePacket(CVector<_BINARY>& vecbiPacket, bool idle)
 	vecbiPacket.Enqueue(CRCObject.GetCRC(), 16);
 }
 
+int CDataEncoder::TransportOffset(CParameter& param, int rs)
+{
+	const char mode = param.GetWaveMode() == RM_ROBUSTNESS_MODE_A ? 'A' :
+		param.GetWaveMode() == RM_ROBUSTNESS_MODE_B ? 'B' : 'E';
+	const int width = param.GetSpectrumOccup() == SO_0 ? 3 : 5;
+	const int qam = param.eMSCCodingScheme == CParameter::CS_1_SM ? 4 :
+		param.eMSCCodingScheme == CParameter::CS_2_SM ? 16 : 64;
+	return mode + width * 4 + qam * 16 + rs * 32;
+}
+
 int CDataEncoder::Init(CParameter& Param, bool waveFile)
 {
 	/* Init packet length and total packet size (the total packet length is
@@ -96,6 +109,9 @@ const int iCurSelDataServ = 0;
 	iTotalPacketSize = iPacketLen + 24 /* CRC + header = 24 bits */;
 
 	iPacketID = Param.Service[iCurSelDataServ].DataParam.iPacketID;
+
+	// The GUI timer can run before or after the first transmitted file.
+	DMmodehash = TransportOffset(Param, (std::max)(0, ECCmode - 3));
 
 	/* Init DAB MOT encoder object */
 	MOTSlideShowEncoder.Init(iSegLen, waveFile);

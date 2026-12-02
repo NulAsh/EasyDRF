@@ -29,6 +29,10 @@
 #include "Sound.h"
 #include <time.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <sys/stat.h>
 
 
 /* Implementation *************************************************************/
@@ -493,10 +497,20 @@ void CSound::OpenOutDevice()
 			if (suffix != 0)
 				m_strWaveOutFileName += "-" + std::to_string(suffix);
 			m_strWaveOutFileName += ".wav";
-			const errno_t error = fopen_s(&m_WaveOutFile, m_strWaveOutFileName.c_str(), "wbx");
-			if (error == 0) break;
-			if (error != EEXIST)
+			// The bundled Win32 runtime rejects the C11 "x" stdio mode.
+			int fd = -1;
+			const errno_t error = _sopen_s(&fd, m_strWaveOutFileName.c_str(),
+				_O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY, _SH_DENYWR, _S_IREAD | _S_IWRITE);
+			if (error == EEXIST) continue;
+			if (error != 0)
 				throw CGenErr("Cannot create WAV file: " + m_strWaveOutFileName);
+			m_WaveOutFile = _fdopen(fd, "wb");
+			if (!m_WaveOutFile)
+			{
+				_close(fd);
+				throw CGenErr("Cannot open WAV stream: " + m_strWaveOutFileName);
+			}
+			break;
 		}
 		const WaveHeader wh = MakeWaveHeader(sWaveFormatEx.nSamplesPerSec, sWaveFormatEx.nChannels, sWaveFormatEx.wBitsPerSample);
 		if (fwrite(&wh, sizeof wh, 1, m_WaveOutFile) != 1)
