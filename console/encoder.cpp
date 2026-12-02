@@ -66,8 +66,7 @@ std::uint64_t encode(const Options& opt)
     dataBits.Init(bits);
     data.Init(param, true);
     auto* slides = data.GetSliShowEnc();
-    int modeHash = opt.mode + (opt.bandwidth == 2300 ? 3 : 5) * 4 + opt.qam * 16 + opt.rs * 32;
-    slides->SetProtection(opt.rs, modeHash);
+    slides->SetProtection(opt.rs, CDataEncoder::TransportOffset(param, opt.rs));
     CVector<short> segments;
     std::set<std::string> names;
     for (const auto& input : opt.inputs) {

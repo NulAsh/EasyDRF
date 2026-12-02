@@ -55,6 +55,7 @@ public:
 	virtual ~CDataEncoder() {}
 
 	int Init(CParameter& Param, bool waveFile);
+	static int TransportOffset(CParameter& param, int rs);
 	void GeneratePacket(CVector<_BINARY>& vecbiPacket, bool idle);
 	bool QueueDrained();
 	bool GenerateFrame(CVector<_BINARY>& output, int bits, bool leadIn, bool finite);

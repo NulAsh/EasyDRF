@@ -78,3 +78,7 @@ if __name__ == "__main__":
                       mode, qam, depth, 14, 1, {"A": b"\x91"}, narrow, low)
         for ecc in range(4, 8):
             check(exe, work / f"rs{ecc}", 1, 1, 1, 24, ecc, {"GAME.BIN": game})
+        # This high-rate mode has a packet data field larger than the one-byte
+        # used-length field. The protected small file ends in a 266-byte group.
+        check(exe, work / "wide-padded-packet", 0, 2, 0, 14, 7,
+              {"GAME.BIN": game, "SMALL.BIN": b"x"}, narrow=1, low_protection=1)
