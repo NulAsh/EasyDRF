@@ -39,7 +39,7 @@
 template<class TData> class CVector : public vector<TData>
 {
 public:
-	CVector() : pData(begin()), iBitArrayCounter(0), iVectorSize(0) {}
+	CVector() : pData(this->begin()), iBitArrayCounter(0), iVectorSize(0) {}
 	CVector(const int iNeSi) {Init(iNeSi);}
 	CVector(const int iNeSi, const TData tInVa) {Init(iNeSi, tInVa);}
 	virtual	~CVector() {}
@@ -50,7 +50,7 @@ public:
 	   default, reset */
 	CVector(const CVector<TData>& vecI) :
 		vector<TData>(static_cast<const vector<TData>&>(vecI)), 
-		iVectorSize(vecI.Size()), pData(begin()), iBitArrayCounter(0) {}
+		iVectorSize(vecI.Size()), pData(this->begin()), iBitArrayCounter(0) {}
 
 	void Init(const int iNewSize);
 
@@ -100,7 +100,7 @@ public:
 
 		/* Reset my data pointer in case, the operator=() of the base class
 		   did change the actual memory */
-	  	pData = begin();
+		pData = this->begin();
 
 		return *this;
 	}
@@ -126,9 +126,9 @@ template<class TData> void CVector<TData>::Init(const int iNewSize)
 
 	/* Clear old buffer and reserve memory for new buffer, get iterator
 	   for pointer operations */
-	clear();
-	resize(iNewSize);
-	pData = begin();
+	this->clear();
+	this->resize(iNewSize);
+	pData = this->begin();
 }
 
 template<class TData> void CVector<TData>::Init(const int iNewSize, const TData tIniVal)
@@ -143,11 +143,11 @@ template<class TData> void CVector<TData>::Init(const int iNewSize, const TData 
 template<class TData> void CVector<TData>::Enlarge(const int iAddedSize)
 {
 	iVectorSize += iAddedSize;
-	resize(iVectorSize);
+	this->resize(iVectorSize);
 
 	/* We have to reset the pointer since it could be that the vector size was
 	   zero before enlarging the vector */
-	pData = begin();
+	pData = this->begin();
 }
 
 template<class TData> void CVector<TData>::Reset(const TData tResetVal)
@@ -204,6 +204,10 @@ template<class TData> _UINT32BIT CVector<TData>::Separate(const int iNumOfBits)
 \******************************************************************************/
 template<class TData> class CShiftRegister : public CVector<TData>
 {
+protected:
+	using CVector<TData>::iVectorSize;
+	using CVector<TData>::pData;
+
 public:
 	CShiftRegister() {}
 	CShiftRegister(const int iNeSi) : CVector<TData>(iNeSi) {}

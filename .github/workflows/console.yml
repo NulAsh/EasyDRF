@@ -1,0 +1,48 @@
+name: Build the console encoder
+on:
+  push:
+    paths: ['console/**', 'common/**', 'RS-defs.h', 'tests/check-console.py', '.github/workflows/console.yml']
+  pull_request:
+    paths: ['console/**', 'common/**', 'RS-defs.h', 'tests/check-console.py', '.github/workflows/console.yml']
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y libfftw3-dev libflac-dev liblzma-dev flac
+      - run: make -C console -j2 STATIC=1
+      - run: python3 tests/check-console.py console/build/easydrf-encode
+      - name: Package Linux x86-64
+        run: |
+          strip console/build/easydrf-encode
+          tar -czf easydrf-encode-linux-x86_64.tar.gz -C console/build easydrf-encode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: console-linux-x86_64
+          path: easydrf-encode-linux-x86_64.tar.gz
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-flac mingw-w64-ucrt-x86_64-xz
+      - name: Compile and test Windows x86-64
+        shell: msys2 {0}
+        run: |
+          make -C console -j2 STATIC=1
+          strip console/build/easydrf-encode.exe
+          py -3 tests/check-console.py console/build/easydrf-encode.exe
+      - name: Package Windows x86-64
+        shell: pwsh
+        run: Compress-Archive -Path console/build/easydrf-encode.exe -DestinationPath easydrf-encode-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: console-windows-x86_64
+          path: easydrf-encode-windows-x86_64.zip

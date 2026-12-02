@@ -64,6 +64,11 @@ protected:
 /* Single block buffer */
 template<class TData> class CSingleBuffer : public CBuffer<TData>
 {
+protected:
+	using CBuffer<TData>::iBufferSize;
+	using CBuffer<TData>::bRequestFlag;
+	using CBuffer<TData>::vecBuffer;
+
 public:
 	CSingleBuffer() : iFillLevel(0) {}
 	virtual	~CSingleBuffer() {}
@@ -82,6 +87,11 @@ protected:
 /* Cyclic buffer */
 template<class TData> class CCyclicBuffer : public CBuffer<TData>
 {
+protected:
+	using CBuffer<TData>::iBufferSize;
+	using CBuffer<TData>::bRequestFlag;
+	using CBuffer<TData>::vecBuffer;
+
 public:
 	enum EBufferState {BS_FULL, BS_EMPTY}; // BS: Buffer Status
 

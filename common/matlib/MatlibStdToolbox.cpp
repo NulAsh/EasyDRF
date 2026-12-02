@@ -190,6 +190,7 @@ if (row == iSize)
 	return matrRet;
 }
 
+#ifndef EASYDRF_FILE_ENCODER
 CMatlibVector<CComplex> Fft(CMatlibVector<CComplex>& cvI, const CFftPlans& FftPlans)
 {
 	int						i;
@@ -461,3 +462,5 @@ void CFftPlans::Init(const int iFSi)
 
 	bInitialized = true;
 }
+
+#endif

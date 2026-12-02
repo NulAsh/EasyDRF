@@ -519,29 +519,10 @@ void CAudioSourceEncoder::ProcessDataInternal(CParameter& TransmParam)
 	{
 		// TODO: make a separate modul for data encoding
 				/* Write data packets in stream */
-		CVector<_BINARY> vecbiData;
-		const int iNumPack = iOutputBlockSize / iTotPacketSize;
-		int iPos = 0;
 		++framesEncoded;
-		const bool leadIn = framesEncoded <= leadInFrames;
-		for (int j = 0; j < iNumPack; j++)
-		{
-			/* Get new packet */
-			const bool idle = leadIn || GetNoOfPic() == 0 || (waveFile && DataEncoder.QueueDrained());
-			DataEncoder.GeneratePacket(vecbiData, idle);
-
-			/* Put it on stream */
-			for (i = 0; i < iTotPacketSize; i++)
-			{
-				(*pvecOutputData)[iPos] = vecbiData[i];
-				iPos++;
-			}
-		}
-		// The MSC frame can have a few spare bits beyond its whole packets.
-		while (iPos < iOutputBlockSize)
-			(*pvecOutputData)[iPos++] = 0;
-		if (waveFile && !leadIn && lastPayloadFrame == 0 && DataEncoder.QueueDrained())
-			lastPayloadFrame = framesEncoded;
+		const bool done = DataEncoder.GenerateFrame(*pvecOutputData, iOutputBlockSize,
+			framesEncoded <= leadInFrames, waveFile);
+		if (waveFile && lastPayloadFrame == 0 && done) lastPayloadFrame = framesEncoded;
 	}
 }
 
@@ -556,7 +537,7 @@ void CAudioSourceEncoder::InitInternal(CParameter& TransmParam)
 	{
 		bIsDataService = TRUE;
 		framesEncoded = lastPayloadFrame = 0;
-		iTotPacketSize = DataEncoder.Init(TransmParam, waveFile);
+		DataEncoder.Init(TransmParam, waveFile);
 	}
 	else
 	{

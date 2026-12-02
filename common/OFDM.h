@@ -32,11 +32,7 @@
 #include "Parameter.h"
 #include "Modul.h"
 
-#ifdef HAVE_DFFTW_H
-# include <dfftw.h>
-#else
-# include "libs/fftw.h"
-#endif
+
 
 
 /* Definitions ****************************************************************/

@@ -311,6 +311,7 @@ int rs4encode(unsigned char* inbuf, unsigned char* outbuf, unsigned int filesize
 //====================================================================================================================================
 
 //RS1 decoder with erasure processing DM
+#ifndef EASYDRF_FILE_ENCODER
 int rs1decodeE(unsigned char* inbuf, unsigned char* inbuf2, unsigned  char* outbuf, unsigned int filesize) {
     // Reed Solomon Code Parameters
     const std::size_t code_length = RScodeLength;
@@ -672,6 +673,8 @@ int rs4decodeE(unsigned char* inbuf, unsigned char* inbuf2, unsigned  char* outb
 
 
 //This data interleaver/deinterleaver routine from QSSTV, heavily modified by Daz Man 2021
+
+#endif
 void distribute(unsigned char* src, unsigned char* dst, unsigned int filesize, bool reverse) {
     //filesize = RS encoded data size DM
     unsigned int rows = 255; //the block size of the RS coder is always 255

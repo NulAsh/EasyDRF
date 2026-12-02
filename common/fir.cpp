@@ -1,7 +1,7 @@
 #include "Modul.h"
 #include <stdio.h>
 #include "fir.h"
-#include "parameter.h"
+#include "Parameter.h"
 
 #define firlen 81
 #define maxsamples 2000

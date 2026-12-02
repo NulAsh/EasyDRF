@@ -41,11 +41,15 @@ void COFDMModulation::ProcessDataInternal(CParameter& TransmParam)
 
 	/* Copy input vector in matlib vector and place bins at the correct
 	   position */
-	if (paintmode == 0) {
+#ifndef EASYDRF_FILE_ENCODER
+	if (paintmode == 0)
+#endif
+	{
 		//Normal data operation
 		for (i = iShiftedKmin; i < iEndIndex; i++)
 		veccFFTInput[i] = (*pvecInputData)[i - iShiftedKmin];
 	}
+#ifndef EASYDRF_FILE_ENCODER
 	else if (paintmode == 2) {
 		//Tuning tones mode
 		float lev = 4;
@@ -54,6 +58,7 @@ void COFDMModulation::ProcessDataInternal(CParameter& TransmParam)
 		veccFFTInput[iShiftedKmin + 31] = CComplex(lev, 0.0); //
 	}
 
+#endif
 	/* Calculate inverse fast Fourier transformation */
 	veccFFTOutput = Ifft(veccFFTInput, FftPlan);
 
@@ -129,6 +134,7 @@ void COFDMModulation::InitInternal(CParameter& TransmParam)
 * OFDM-demodulation                                                            *
 \******************************************************************************/
 
+#ifndef EASYDRF_FILE_ENCODER
 CComplexVector			vecInput;
 double hilbdata[1500] = {0.0};
 
@@ -261,3 +267,5 @@ void COFDMDemodulation::GetPowDenSpec(CVector<_REAL>& vecrData)
 }
 
 
+
+#endif

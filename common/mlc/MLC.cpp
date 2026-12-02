@@ -27,7 +27,7 @@
 \******************************************************************************/
 
 #include "MLC.h"
-#include "../Tables/TableCarrier.h"
+#include "../tables/TableCarrier.h"
 
 
 /* Implementation *************************************************************/
@@ -187,6 +187,7 @@ void CMLCEncoder::InitInternal(CParameter& TransmParam)
 /******************************************************************************\
 * MLC-decoder                                                                  *
 \******************************************************************************/
+#ifndef EASYDRF_FILE_ENCODER
 void CMLCDecoder::ProcessDataInternal(CParameter& ReceiverParam)
 {
 	int			i = 0, j = 0, k = 0; //init DM
@@ -433,6 +434,8 @@ void CMLCDecoder::GetVectorSpace(CVector<_COMPLEX>& veccData)
 /******************************************************************************\
 * MLC base class                                                               *
 \******************************************************************************/
+
+#endif
 void CMLC::CalculateParam(CParameter& Parameter, int iNewChannelType)
 {
 	int i = 0; //init DM

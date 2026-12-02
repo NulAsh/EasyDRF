@@ -283,6 +283,7 @@ void CFACTransmit::Init(CParameter& Parameter)
 string strlabel[3];
 int ilabelstate = 0;
 
+#ifndef EASYDRF_FILE_ENCODER
 _BOOLEAN CFACReceive::FACParam(CVector<_BINARY>* pbiFACData,
 	CParameter& Parameter)
 {
@@ -775,3 +776,5 @@ _BOOLEAN CFACReceive::FACParam(CVector<_BINARY>* pbiFACData,
 		return FALSE;
 	}
 }
+
+#endif

@@ -33,6 +33,21 @@
 /******************************************************************************\
 * Encoder                                                                      *
 \******************************************************************************/
+bool CDataEncoder::GenerateFrame(CVector<_BINARY>& output, int bits, bool leadIn, bool finite)
+{
+	CVector<_BINARY> packet;
+	int pos = 0;
+	while (pos + iTotalPacketSize <= bits)
+	{
+		const bool idle = leadIn || MOTSlideShowEncoder.GetNoOfPic() == 0 || (finite && QueueDrained());
+		GeneratePacket(packet, idle);
+		for (int i = 0; i < iTotalPacketSize; ++i)
+			output[pos++] = packet[i];
+	}
+	while (pos < bits) output[pos++] = 0;
+	return !leadIn && QueueDrained();
+}
+
 bool CDataEncoder::QueueDrained()
 {
 	return iCurDataPointer == vecbiCurDataUnit.Size() &&
@@ -113,6 +128,7 @@ const int iCurSelDataServ = 0;
 /******************************************************************************\
 * Decoder                                                                      *
 \******************************************************************************/
+#ifndef EASYDRF_FILE_ENCODER
 void CDataDecoder::ProcessDataInternal(CParameter& ReceiverParam)
 {
 	int			i = 0, j = 0; //init DM
@@ -450,3 +466,5 @@ unsigned int CDataDecoder::GetActPos(void)
 { 
 	return MOTSlideShow[iServPacketID].GetActPos(); 
 }
+
+#endif
