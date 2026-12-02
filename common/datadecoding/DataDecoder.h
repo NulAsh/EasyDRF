@@ -51,8 +51,10 @@ public:
 	CDataEncoder() {}
 	virtual ~CDataEncoder() {}
 
-	int Init(CParameter& Param);
-	void GeneratePacket(CVector<_BINARY>& vecbiPacket);
+	int Init(CParameter& Param, bool waveFile);
+	static int TransportOffset(CParameter& param, int rs);
+	void GeneratePacket(CVector<_BINARY>& vecbiPacket, bool idle);
+	bool QueueDrained();
 
 	CMOTSlideShowEncoder* GetSliShowEnc() {return &MOTSlideShowEncoder;}
 
