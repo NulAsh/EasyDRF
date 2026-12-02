@@ -52,6 +52,8 @@ public:
 	void AddFileName(const string& strFileName, 
 					 const string& strFileNamenoDir,
 					 CVector<short>  vecsToSend);
+	void AddFileData(const string& path, const string& name, const _BYTE* data, size_t size, const CVector<short>& segments);
+	void SetProtection(int level, int offset) { MOTDAB.SetProtection(level, offset); }
 	void ClearAllFileNames() {vecMOTPicture.Init(0); vecMOTSegments.Init(0); }
 
 	int GetNoOfPic(void) { return vecMOTPicture.Size(); };
@@ -72,6 +74,7 @@ protected:
 
 
 /* Decoder ------------------------------------------------------------------ */
+#ifndef EASYDRF_FILE_ENCODER
 class CMOTSlideShowDecoder
 {
 public:
@@ -96,4 +99,6 @@ protected:
 };
 
 
+
+#endif
 #endif // !defined(MOTSLIDESHOW_H__3B0UBVE98732KJVEW363LIHGEW982__INCLUDED_)

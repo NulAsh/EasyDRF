@@ -30,10 +30,13 @@
 
 
 // To be replaced by something nicer!!! TODO
+#ifndef EASYDRF_FILE_ENCODER
 #include "DrmReceiver.h"
 extern CDRMReceiver	DRMReceiver;
 
 
+
+#endif
 /* Implementation *************************************************************/
 void CParameter::ResetServicesStreams()
 {
@@ -210,6 +213,7 @@ void CParameter::InitCellMapTable(const ERobMode eNewWaveMode,
 //DRMReceiver.InitsForAllModules();
 }
 
+#ifndef EASYDRF_FILE_ENCODER
 _BOOLEAN CParameter::SetWaveMode(const ERobMode eNewWaveMode)
 {
 	/* Apply changes only if new paramter differs from old one */
@@ -260,6 +264,8 @@ void CParameter::SetStreamLen(const int iStreamID, const int iNewLenPartB)
 	}
 }
 
+
+#endif
 void CParameter::SetNumDecodedBitsMSC(const int iNewNumDecodedBitsMSC)
 {
 	/* Apply changes only if parameters have changed */
@@ -268,7 +274,9 @@ void CParameter::SetNumDecodedBitsMSC(const int iNewNumDecodedBitsMSC)
 		iNumDecodedBitsMSC = iNewNumDecodedBitsMSC;
 
 		/* Set init flags */
+#ifndef EASYDRF_FILE_ENCODER
 		DRMReceiver.InitsForMSCDemux();
+#endif
 	}
 }
 
@@ -280,10 +288,13 @@ void CParameter::SetNumBitsHieraFrTot(const int iNewNumBitsHieraFrTot)
 		iNumBitsHierarchFrameTotal = iNewNumBitsHieraFrTot;
 
 		/* Set init flags */
+#ifndef EASYDRF_FILE_ENCODER
 		DRMReceiver.InitsForMSCDemux();
+#endif
 	}
 }
 
+#ifndef EASYDRF_FILE_ENCODER
 void CParameter::SetNumAudioDecoderBits(const int iNewNumAudioDecoderBits)
 {
 	/* Apply changes only if parameters have changed */
@@ -450,3 +461,5 @@ void CParameter::SetServID(const int iServID, const _UINT32BIT iNewServID)
 	}
 }
 
+
+#endif

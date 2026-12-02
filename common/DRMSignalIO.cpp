@@ -27,11 +27,14 @@
 \******************************************************************************/
 
 #include "DRMSignalIO.h"
+#ifndef EASYDRF_FILE_ENCODER
 #include "settings.h" //added DM
 
 #include "../Dialog.h"
 #include "../resource.h"
 
+
+#endif
 /* Implementation *************************************************************/
 /******************************************************************************\
 * Transmitter                                                                  *
@@ -40,7 +43,10 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 {
 	int i = 0; //init DM
 
-	if ((paintmode == 0) || (paintmode == 2)) {
+#ifndef EASYDRF_FILE_ENCODER
+	if ((paintmode == 0) || (paintmode == 2))
+#endif
+	{
 		//if (1 == 1) {
 
 			//48kHz samplerate
@@ -73,6 +79,7 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 	} //paintmode if
 
 //Add WFText audio here ================================================================================================================
+#ifndef EASYDRF_FILE_ENCODER
 	if (paintmode == 1) {
 		//Add WFText here so PAPR clips it - may need a custom clip level
 		//paintmode == 1 which is for WFText
@@ -99,6 +106,7 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 		}
 	}
 //======================================================================================================================================
+#endif
 #if USEPAPR == 1
 
 	//Filter 2 - Prefilter to remove OFDM sidelobes - use same coeffs as the post clipper filter (NUM3)
@@ -106,18 +114,23 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 	rvecDataDecI = Filter(rvec3, rvecA, rvecDataDecI, rvecZDecI2); //filter I
 	rvecDataDecQ = Filter(rvec3, rvecA, rvecDataDecQ, rvecZDecQ2); //filter Q
 
+#ifdef EASYDRF_FILE_ENCODER
+	const int PAPRt = Parameter.eMSCCodingScheme == CParameter::CS_1_SM ? 4096 :
+		Parameter.eMSCCodingScheme == CParameter::CS_2_SM ? 5792 : 6553;
+#else
 	int PAPRt = 6553; //try -13dB //8192; //default PAPR clipping threshold is -12dB for QAM64
 	//if (getqam() == 2) PAPRt = 8192; //these need to be ints
 	if (getqam() == 1) PAPRt = 5792; //QAM16 -15dB
 	if (getqam() == 0) PAPRt = 4096; //QAM4  -18dB
 	if (moderestore != -1) PAPRt = 4096; //Tuning tone and waterfall text mode
+#endif
 
 	//Hilbert clip the IQ signal
 	for (i = 0; i < iInputBlockSize / 4; i++) {
 		int const I = rvecDataDecI[i];
 		int const Q = rvecDataDecQ[i];
-		int const amp = max(sqrt(I * I + Q * Q), PAPRt); //vectorsum and threshold
-		int const peak = max(amp, max(max(p3, p4), max(p1, p2))); //peak stretcher
+		int const amp = Max(sqrt(double(I) * I + double(Q) * Q), PAPRt); //vectorsum and threshold
+		int const peak = Max(amp, Max(Max(p3, p4), Max(p1, p2))); //peak stretcher
 
 		//update peak history
 		p4 = p3;
@@ -146,8 +159,8 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 		int const I = rvecDataDecI[i];
 		int const Q = rvecDataDecQ[i];
 		int constexpr oc = 23166; //Overshoot clip level is -3dBFS
-		int const amp = (max(sqrt(I * I + Q * Q) - oc, 0) * 2) + oc;
-		int  const peak = max(amp, max(max(op3, op4), max(op1, op2))); //peak stretcher
+		int const amp = (Max(sqrt(double(I) * I + double(Q) * Q) - oc, 0) * 2) + oc;
+		int  const peak = Max(amp, Max(Max(op3, op4), Max(op1, op2))); //peak stretcher
 
 		//update peak history
 		op4 = op3;
@@ -230,7 +243,11 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 //Read out data to sound buffer:
 /* Convert vector type. Fill vector with symbols (collect them) */
 	const int iNs2 = iInputBlockSize * 2;  //added DM -- sizes adjusted to fix soundcard samplerate problems
+#ifdef EASYDRF_FILE_ENCODER
+	const float OutLevel = static_cast<float>(outputGain);
+#else
 	const float OutLevel = (float)max(0.3535, (float)TxLevel); //allow output level to be set to -12dB
+#endif
 	for (i = 0; i < iNs2; i += 2) //added DM
 	{
 		const int iCurIndex = iBlockCnt * iNs2 + i; //added DM
@@ -253,7 +270,11 @@ void CTransmitData::ProcessDataInternal(CParameter& Parameter)
 		iBlockCnt = 0;
 
 		/* Write data to sound card. Must be a blocking function */
+#ifdef EASYDRF_FILE_ENCODER
+		writeSamples(vecsDataOut);
+#else
 		pSound->Write(vecsDataOut);
+#endif
 		++framesWritten;
 	}
 
@@ -281,7 +302,9 @@ void CTransmitData::InitInternal(CParameter& TransmParam)
 	vecsDataOut.Init(iTotalSize);
 
 	/* Init sound interface */
+#ifndef EASYDRF_FILE_ENCODER
 	pSound->InitPlayback(iTotalSize, TRUE);
+#endif
 
 	/* Init filter taps */
 	rvec1.Init(FILTER_TAP_NUM1); //48k rate decimation
@@ -396,6 +419,7 @@ CTransmitData::~CTransmitData()
 {
 }
 
+#ifndef EASYDRF_FILE_ENCODER
 #define no_dc_tap 17*2
 
 double the_dcsum = 0.0;
@@ -645,3 +669,5 @@ _REAL CSignalLevelMeter::Level()
 	return rCurLevel / _MAXSHORT;
 }
 
+
+#endif

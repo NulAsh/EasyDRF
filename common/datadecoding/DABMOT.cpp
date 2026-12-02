@@ -34,13 +34,16 @@
  * 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
  *
 \******************************************************************************/
-#define WIN32_LEAN_AND_MEAN        
+#ifndef EASYDRF_FILE_ENCODER
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#endif
 #include "DABMOT.h"
+#ifndef EASYDRF_FILE_ENCODER
 #include "picpool.h"
 #include "../bsr.h"
-
-string strName2; //this is where the received filename is saved for the GetName routine DM
+string strName2;
+#endif
 
 /* Implementation *************************************************************/
 /******************************************************************************\
@@ -54,13 +57,18 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 	int				i = 0; //inits DM
 	unsigned char	xorfnam = 0,addfnam = 0;
 	//unsigned char flen;
-	CMOTObjectRaw	MOTObjectRaw;
+	CVector<_BINARY> header;
 
 	/* Get some necessary parameters of object */
 	const int iPicSizeBits = NewMOTObject.vecbRawData.Size();
 	const int iPicSizeBytes = iPicSizeBits / SIZEOF__BYTE;
 	const string strFileName = NewMOTObject.strName;
-	EncFileSize = iPicSizeBytes; //Also set it here to send in the segment header DM (try to do this through the classes for neatness TODO DM)
+	encodedSize = iPicSizeBytes;
+#ifndef EASYDRF_FILE_ENCODER
+	EncFileSize = iPicSizeBytes;
+	reedSolomonLevel = ECCmode > 3 ? ECCmode - 3 : 0;
+	transportOffset = DMmodehash;
+#endif
 
 	/* File name size is restricted (in this implementation) to 128 (2^7) bytes.
 	   If file name is longer, cut it. TODO: better solution: set Ext flag in
@@ -97,7 +105,9 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 		/* Init Transport ID */
 		iTransportID = 256*(int)addfnam + (int)xorfnam;
 		if (iTransportID <= 2) iTransportID += iFileNameSize;
+#ifndef EASYDRF_FILE_ENCODER
 		storesentfilename(NewMOTObject.strNameandDir,NewMOTObject.strName,iTransportID);
+#endif
 	}
 
 #undef storeid
@@ -110,9 +120,8 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 	}
 #endif
 
-	/* Copy actual raw data of object */
-	MOTObjectRaw.Body.vecbiData.Init(iPicSizeBits);
-	MOTObjectRaw.Body.vecbiData = NewMOTObject.vecbRawData;
+	/* Partition the existing body without copying it. */
+	CVector<_BINARY>& body = NewMOTObject.vecbRawData;
 
 	/* Get content type and content sub type of object. We use the format string
 	   to get these informations about the object */
@@ -134,24 +143,24 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 		2 /* VersionNumber */;
 
 	/* Allocate memory and reset bit access */
-	MOTObjectRaw.Header.vecbiData.Init(iHeaderSize * SIZEOF__BYTE);
-	MOTObjectRaw.Header.vecbiData.ResetBitAccess();
+	header.Init(iHeaderSize * SIZEOF__BYTE);
+	header.ResetBitAccess();
 
 	/* BodySize: This 28-bit field, coded as an unsigned binary number,
 	   indicates the total size of the body in bytes */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t)iPicSizeBytes, 28); //The file size is sent in the file header here DM
+	header.Enqueue((uint32_t)iPicSizeBytes, 28); //The file size is sent in the file header here DM
 
 	/* HeaderSize: This 13-bit field, coded as an unsigned binary number,
 	   indicates the total size of the header in bytes */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) iHeaderSize, 13);
+	header.Enqueue((uint32_t) iHeaderSize, 13);
 
 	/* ContentType: This 6-bit field indicates the main category of the body's
 	   content */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) iContentType, 6);	
+	header.Enqueue((uint32_t) iContentType, 6);
 
 	/* ContentSubType: This 9-bit field indicates the exact type of the body's
 	   content depending on the value of the field ContentType */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) iContentSubType, 9);
+	header.Enqueue((uint32_t) iContentSubType, 9);
 
 
 	/* Header extension ----------------------------------------------------- */
@@ -167,15 +176,15 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 	/* PLI (Parameter Length Indicator): This 2-bit field describes the total
 	   length of the associated parameter. In this case:
 	   1 0 total parameter length = 5 bytes; length of DataField is 4 bytes */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 2, 2);
+	header.Enqueue((uint32_t) 2, 2);
 
 	/* ParamId (Parameter Identifier): This 6-bit field identifies the
 	   parameter. 1 0 1 (dec: 5) -> TriggerTime */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 5, 6);
+	header.Enqueue((uint32_t) 5, 6);
 
 	/* Validity flag = 0: "Now", MJD and UTC shall be ignored and be set to 0.
 	   Set MJD and UTC to zero. UTC flag is also zero -> short form */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 0, 32);
+	header.Enqueue((uint32_t) 0, 32);
 
 
 
@@ -186,14 +195,14 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 	   content of the body was modified */
 	/* PLI
 	   0 1 total parameter length = 2 bytes, length of DataField is 1 byte */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 1, 2);
+	header.Enqueue((uint32_t) 1, 2);
 
 	/* ParamId (Parameter Identifier): This 6-bit field identifies the
 	   parameter. 1 1 0 (dec: 6) -> VersionNumber */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 6, 6);
+	header.Enqueue((uint32_t) 6, 6);
 
 	/* Version number data field */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 0, 8);
+	header.Enqueue((uint32_t) 0, 8);
 
 
 
@@ -205,43 +214,43 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 
 	/* PLI
 	   1 1 total parameter length depends on the DataFieldLength indicator */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 3, 2);
+	header.Enqueue((uint32_t) 3, 2);
 
 	/* ParamId (Parameter Identifier): This 6-bit field identifies the
 	   parameter. 1 1 0 0 (dec: 12) -> ContentName */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 12, 6);
+	header.Enqueue((uint32_t) 12, 6);
 
 	/* Ext (ExtensionFlag): This 1-bit field specifies the length of the
 	   DataFieldLength Indicator.
 	   0: the total parameter length is derived from the next 7 bits */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 0, 1);
+	header.Enqueue((uint32_t) 0, 1);
 
 	/* DataFieldLength Indicator: This field specifies as an unsigned binary
 	   number the length of the parameter's DataField in bytes. The length of
 	   this field is either 7 or 15 bits, depending on the setting of the
 	   ExtensionFlag */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) (1 /* header */ + iFileNameSize /* actual data */), 7);
+	header.Enqueue((uint32_t) (1 /* header */ + iFileNameSize /* actual data */), 7);
 
 	/* Character set indicator (0 0 0 0 complete EBU Latin based repertoire) */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 0, 4);
+	header.Enqueue((uint32_t) 0, 4);
 
 	/* Rfa 4 bits */
-	MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) 0, 4);
+	header.Enqueue((uint32_t) 0, 4);
 
 	/* Character field */
 	for (i = 0; i < iFileNameSize; i++)
-		MOTObjectRaw.Header.vecbiData.Enqueue((uint32_t) strFileName[i], 8); //This is where the filename is sent in the file header DM
+		header.Enqueue((uint32_t) strFileName[i], 8); //This is where the filename is sent in the file header DM
 
 
 	/* Generate segments ---------------------------------------------------- */ //This is the segment header, sent with each file segment DM
 	/* Header (header should not be partitioned! TODO) */
 	const int iPartiSizeHeader = 98; /* Bytes */ // mode B, 2.3 khz packlen - 11
 
-	PartitionUnits(MOTObjectRaw.Header.vecbiData, MOTObjSegments.vvbiHeader, iPartiSizeHeader, 1);
+	PartitionUnits(header, MOTObjSegments.vvbiHeader, iPartiSizeHeader, 1);
 
 	/* Body */
 	const int iPartiSizeBody = iSegmentSize; /* Bytes */ // TEST 116
-	const int noofseg =	(int) ceil((_REAL) MOTObjectRaw.Body.vecbiData.Size() / (SIZEOF__BYTE * iPartiSizeBody)); 
+	const int noofseg = (body.Size() / SIZEOF__BYTE + iPartiSizeBody - 1) / iPartiSizeBody;
 	const int iNumSegments = vecsDataIn.Size();
 
 	MOTObjSegments.vecbiToSend.Init(noofseg);
@@ -266,7 +275,7 @@ void CMOTDABEnc::SetMOTObject(CMOTObject& NewMOTObject, const CVector<short>& ve
 		}
 	}
 
-	PartitionUnits(MOTObjectRaw.Body.vecbiData, MOTObjSegments.vvbiBody, iPartiSizeBody, 0);
+	PartitionUnits(body, MOTObjSegments.vvbiBody, iPartiSizeBody, 0);
 }
 
 void CMOTDABEnc::PartitionUnits(CVector<_BINARY>& vecbiSource,
@@ -281,7 +290,7 @@ void CMOTDABEnc::PartitionUnits(CVector<_BINARY>& vecbiSource,
 
 	/* Divide the generated units in partitions */
 	const int iSourceSize = vecbiSource.Size() / SIZEOF__BYTE;
-	const int iNumSeg =	(int) ceil((_REAL) iSourceSize / iPartiSize); /* Bytes */
+	const int iNumSeg = (int) ceil((_REAL) iSourceSize / iPartiSize); /* Bytes */
 	int iSizeLastSeg = iSourceSize - (int) floor((_REAL) iSourceSize / iPartiSize) * iPartiSize;
 
 	if (iSizeLastSeg == 0) iSizeLastSeg = iPartiSize;
@@ -442,20 +451,20 @@ iTotLenMOTObj += 16;
 	   No repetition used in this implementation right now -> 0, TODO */
 
     //Modified to send number of RS blocks in serial data form in RS modes DM
-	if (ECCmode > 3) {
+	if (reedSolomonLevel > 0) {
 	//Daz Man: Using repetition index bits to send number of RS blocks in serial form over 4 segments
 	//Nibble to be sent corresponds to the segment number MOD 4
 	//A decoder bit check register has the corresponding bits cleared each time it arrives. This checks that all bits have been received before the value is used.
 	//send 4 bits at a time:
 	//unsigned int a = vecbiSource.Size() / SIZEOF__BYTE; //to send data size in bytes instead
-	//unsigned int b = (EncFileSize >> ((iSegNum & 0x07) << 2)) & 0x0F; //Shift EncFileSize left by lower 4 bits of iSegNum, and mask to LSB << sends file size
+	//unsigned int b = (encodedSize >> ((iSegNum & 0x07) << 2)) & 0x0F; //Shift encodedSize left by lower 4 bits of iSegNum, and mask to LSB << sends file size
 
 #if RS_SIZE_METHOD == 1
-		unsigned int b = ((EncFileSize / 255) >> ((iSegNum % 4) << 2)) & 0x0F; //Shift EncFileSize modulo 255 left by lower 4 bits of iSegNum modulo 4, and mask to LSB << sends file size
+		unsigned int b = ((encodedSize / 255) >> ((iSegNum % 4) << 2)) & 0x0F; //Shift encodedSize modulo 255 left by lower 4 bits of iSegNum modulo 4, and mask to LSB << sends file size
 #endif
 
 #if RS_SIZE_METHOD == 0
-		unsigned int b = (EncFileSize >> ((iSegNum % 7) << 2)) & 0x0F; //Shift EncFileSize left by lower 4 bits of iSegNum modulo 7, and mask to LSB << sends file size
+		unsigned int b = (encodedSize >> ((iSegNum % 7) << 2)) & 0x0F; //Shift encodedSize left by lower 4 bits of iSegNum modulo 7, and mask to LSB << sends file size
 #endif
 		//unsigned int b = (iTotSegm >> ((iSegNum & 0x03) << 2)) & 0x0F; //Shift iTotSegm left by lower 4 bits of iSegNum, and mask to LSB << sends total segments
 		vecbiData.Enqueue((uint32_t)b, 4); //send the bits
@@ -496,7 +505,7 @@ iTotLenMOTObj += 16;
 		/* Rfa (Reserved for future addition): this 3-bit field shall be
 		   reserved for future additions */ //This is now used for sending the RS encoding level being used on the current file, in case the original file header is lost DM
 //		vecbiData.Enqueue((uint32_t) 0, 3); //Original code was just set to zero DM
-		i = ECCmode -3;			//calculate RS level used DM - RS Range is 1-5, allowing for extra levels or new types of error correction in the future DM
+		i = reedSolomonLevel;			//calculate RS level used DM - RS Range is 1-5, allowing for extra levels or new types of error correction in the future DM
 		if (i < 0) { i = 0; }	//limit to 0 DM
 		vecbiData.Enqueue((uint32_t) i, 3); //modified to send RS level with each segment DM
 
@@ -523,8 +532,8 @@ iTotLenMOTObj += 16;
 		//A good idea might be to hash the transport ID with the mode being sent to ensure no conflicts if the encoding is changed? DM ===========================================
 		//How will this affect BSRs? It breaks them! Use only in RS modes
 		int TID = iTranspID;
-		if (ECCmode > 3) {
-			TID += DMmodehash; //added DM - Only use the modehash in RS modes
+		if (reedSolomonLevel > 0) {
+			TID += transportOffset; //added DM - Only use the modehash in RS modes
 		}
 		if (bTransIDFieldUsed == TRUE)
 			vecbiData.Enqueue((uint32_t) TID, 16);
@@ -672,10 +681,10 @@ int CMOTDABEnc::GetPicCount(void)
 \******************************************************************************/
 
 
+#ifndef EASYDRF_FILE_ENCODER
 int iLastGoodTransportID = -1;
 
 CPicPool PicPool;
-
 _BOOLEAN CMOTDABDec::AddDataGroup(CVector<_BINARY>& vecbiNewData)
 {
 	bool receivedHeader = false;
@@ -1931,3 +1940,5 @@ void RSdecode(unsigned char* RSbuffer, unsigned int DecTransportIDc, bool RSswc)
 	return;
 }
 //******************************************************************************
+
+#endif

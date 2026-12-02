@@ -74,6 +74,16 @@ private:
 template<class TInput, class TOutput> 
 class CTransmitterModul : public CModul<TInput, TOutput>
 {
+protected:
+	using CModul<TInput, TOutput>::iInputBlockSize;
+	using CModul<TInput, TOutput>::iOutputBlockSize;
+	using CModul<TInput, TOutput>::iMaxOutputBlockSize;
+	using CModul<TInput, TOutput>::pvecInputData;
+	using CModul<TInput, TOutput>::pvecOutputData;
+	using CModul<TInput, TOutput>::InitThreadSave;
+	using CModul<TInput, TOutput>::ProcessDataThreadSave;
+	using CModul<TInput, TOutput>::ProcessDataInternal;
+
 public:
 	CTransmitterModul();
 	virtual ~CTransmitterModul() {}
@@ -99,6 +109,16 @@ protected:
 template<class TInput, class TOutput> 
 class CReceiverModul : public CModul<TInput, TOutput>
 {
+protected:
+	using CModul<TInput, TOutput>::iInputBlockSize;
+	using CModul<TInput, TOutput>::iOutputBlockSize;
+	using CModul<TInput, TOutput>::iMaxOutputBlockSize;
+	using CModul<TInput, TOutput>::pvecInputData;
+	using CModul<TInput, TOutput>::pvecOutputData;
+	using CModul<TInput, TOutput>::InitThreadSave;
+	using CModul<TInput, TOutput>::ProcessDataThreadSave;
+	using CModul<TInput, TOutput>::ProcessDataInternal;
+
 public:
 	CReceiverModul();
 	virtual ~CReceiverModul() {}

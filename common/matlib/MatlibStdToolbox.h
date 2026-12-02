@@ -30,6 +30,21 @@
 
 #include "Matlib.h"
 
+#ifdef EASYDRF_FILE_ENCODER
+#include <fftw3.h>
+class CFftPlans
+{
+public:
+	CFftPlans() = default;
+	CFftPlans(const CFftPlans&) = delete;
+	CFftPlans& operator=(const CFftPlans&) = delete;
+	~CFftPlans();
+	void Init(int size);
+	fftw_plan inverse = nullptr;
+	fftw_complex* input = nullptr;
+	fftw_complex* output = nullptr;
+};
+#else
 /* fftw (Homepage: http://www.fftw.org) */
 #ifdef HAVE_DFFTW_H
 # include <dfftw.h>
@@ -70,6 +85,8 @@ protected:
 	bool bInitialized;
 };
 
+
+#endif
 
 /* Helpfunctions **************************************************************/
 inline CReal				Min(const CReal& rA, const CReal& rB)

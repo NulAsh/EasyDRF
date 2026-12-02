@@ -34,7 +34,7 @@
 \******************************************************************************/
 
 #include "../GlobalDefinitions.h"
-#include "../Tables/TableCarrier.h"
+#include "../tables/TableCarrier.h"
 #include "CellMappingTable.h"
 
 

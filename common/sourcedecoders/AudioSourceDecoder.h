@@ -105,7 +105,7 @@ protected:
 	int leadInFrames = 12;
 	int framesEncoded = 0;
 	int lastPayloadFrame = 0;
-	int					iTotPacketSize{};
+
 	_BOOLEAN			bIsDataService{};
 
 	CRealVector			speechIN; //speech buffer DM

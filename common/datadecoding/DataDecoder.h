@@ -35,9 +35,12 @@
 #include "../CRC.h"
 #include "../Vector.h"
 #include "MOTSlideShow.h"
+#ifndef EASYDRF_FILE_ENCODER
 #include "../../RS-defs.h" //Added DM
 
 
+
+#endif
 /* Definitions ****************************************************************/
 /* Maximum number of packets per stream */
 #define MAX_NUM_PACK_PER_STREAM					4
@@ -55,6 +58,7 @@ public:
 	static int TransportOffset(CParameter& param, int rs);
 	void GeneratePacket(CVector<_BINARY>& vecbiPacket, bool idle);
 	bool QueueDrained();
+	bool GenerateFrame(CVector<_BINARY>& output, int bits, bool leadIn, bool finite);
 
 	CMOTSlideShowEncoder* GetSliShowEnc() {return &MOTSlideShowEncoder;}
 
@@ -71,6 +75,7 @@ protected:
 
 
 /* Decoder ------------------------------------------------------------------ */
+#ifndef EASYDRF_FILE_ENCODER
 class CDataDecoder : public CReceiverModul<_BINARY, _BINARY>
 {
 public:
@@ -123,4 +128,6 @@ protected:
 };
 
 
+
+#endif
 #endif // !defined(DATADECODER_H__3B0BA660_CA3452363E7A0D31912__INCLUDED_)

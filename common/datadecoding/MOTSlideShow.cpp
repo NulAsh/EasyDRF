@@ -27,12 +27,13 @@
  *
 \******************************************************************************/
 
+#include "MOTSlideShow.h"
+#ifndef EASYDRF_FILE_ENCODER
 #define ZLIB_WINAPI
 #define ZLIB_DLL
 #define ZLIB_INTERNAL
 
 #include <windows.h> //added DM
-#include "MOTSlideShow.h"
 #include "../../zlib.h"  //added DM
 #include "../../getfilenam.h"
 #include "../../RS-defs.h" //added DM for RS code
@@ -40,6 +41,8 @@
 #include "../../7zTypes.h"
 #include "../../LzmaLib.h"
 
+
+#endif
 
 /* Implementation *************************************************************/
 /******************************************************************************\
@@ -65,6 +68,7 @@ void CMOTSlideShowEncoder::Init(int iSegSize, bool isWaveFile)
 	MOTDAB.Reset(iSegSize);
 }
 
+#ifndef EASYDRF_FILE_ENCODER
 void CMOTSlideShowEncoder::AddFileName(const string& strFileName, const string& strFileNamenoDir, CVector<short>  vecsToSend)
 {
 	/* Only ContentSubType "JFIF" (JPEG) and ContentSubType "PNG" are allowed
@@ -72,7 +76,6 @@ void CMOTSlideShowEncoder::AddFileName(const string& strFileName, const string& 
 	/* For HamDRM this doesn't matter - any file works! DM */
 	/* Try to open file binary */
 
-	int iOldNumObj = 0; //init DM
 	FILE * pFiBody = fopen(strFileName.c_str(), "rb");
 
 	if (pFiBody != nullptr) //edit DM
@@ -233,23 +236,31 @@ void CMOTSlideShowEncoder::AddFileName(const string& strFileName, const string& 
 
 		//Add code to truncate filename if it's longer than 79 characters - this is already done later - but it needs to be more elegant, so it doesn't cut the extensions off... TODO DM
 
-		iOldNumObj = vecMOTPicture.Size();
-		vecMOTPicture.Enlarge(1);
-		vecMOTSegments.Enlarge(1);
-		CMOTObject& object = vecMOTPicture[iOldNumObj];
-		object.strName = strFileNamenoDirX;
-		object.strNameandDir = strFileName;
-		vecMOTSegments[iOldNumObj].Init(vecsToSend.Size());
-		vecMOTSegments[iOldNumObj] = vecsToSend;
-		object.vecbRawData.Init(filesize * SIZEOF__BYTE);
-		object.vecbRawData.ResetBitAccess();
-		for (uLongf index = 0; index < filesize; ++index)
-			object.vecbRawData.Enqueue(buffer2T[index], SIZEOF__BYTE);
+		AddFileData(strFileName, strFileNamenoDirX, buffer2T, filesize, vecsToSend);
 
 		//remove the buffer arrays from the heap DM
 		delete[] buffer1T;
 		delete[] buffer2T;
 	}
+}
+
+
+#endif
+void CMOTSlideShowEncoder::AddFileData(const string& path, const string& name,
+	const _BYTE* data, size_t size, const CVector<short>& segments)
+{
+	const int index = vecMOTPicture.Size();
+	vecMOTPicture.Enlarge(1);
+	vecMOTSegments.Enlarge(1);
+	auto& object = vecMOTPicture[index];
+	object.strName = name;
+	object.strNameandDir = path;
+	vecMOTSegments[index].Init(segments.Size());
+	vecMOTSegments[index] = segments;
+	object.vecbRawData.Init(static_cast<int>(size * SIZEOF__BYTE));
+	object.vecbRawData.ResetBitAccess();
+	for (size_t i = 0; i < size; ++i)
+		object.vecbRawData.Enqueue(data[i], SIZEOF__BYTE);
 }
 
 int CMOTSlideShowEncoder::GetPicPerc(void)
@@ -267,6 +278,7 @@ int CMOTSlideShowEncoder::GetPicPerc(void)
 /******************************************************************************\
 * Decoder                                                                      *
 \******************************************************************************/
+#ifndef EASYDRF_FILE_ENCODER
 void CMOTSlideShowDecoder::AddDataUnit(CVector<_BINARY>& vecbiNewData)
 {
 	/* Add new data group (which is in one DRM data unit if SlideShow
@@ -325,3 +337,5 @@ _BOOLEAN CMOTSlideShowDecoder::GetPartBSR(int * iNumSeg, string * bsrname, char 
 {
 	return MOTDAB.GetActBSR(iNumSeg,bsrname,path,&ihash);
 }
+
+#endif

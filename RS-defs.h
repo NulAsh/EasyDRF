@@ -29,6 +29,7 @@
 #define RSDEF_ TRUE
 #define RS_SIZE_METHOD 1 //0 = old (7 segments RS datasize), 1 = new (4 segments RS datasize/255)
 
+#ifndef EASYDRF_FILE_ENCODER
 #define WIN32_LEAN_AND_MEAN
 
 extern int ECCmode; //Used to be called LeadIn DM
@@ -108,4 +109,5 @@ extern char runmode;
 #include "common/RS/RS-coder.h"
 #include <thread>
 
+#endif // desktop RS state
 #endif

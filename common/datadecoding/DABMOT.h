@@ -35,7 +35,6 @@
 #include "../Vector.h"
 #include "../CRC.h"
 #include "../../RS-defs.h"
-
 /* Classes ********************************************************************/
 class CMOTObjectRaw
 {
@@ -112,6 +111,7 @@ public:
 	CMOTDABEnc() {}
 	virtual ~CMOTDABEnc() {}
 
+	void SetProtection(int level, int offset) { reedSolomonLevel = level; transportOffset = offset; }
 	void Reset(int iSegLen);
 	_BOOLEAN GetDataGroup(CVector<_BINARY>& vecbiNewData);
 	void SetMOTObject(CMOTObject& object, const CVector<short>& segments, bool firstObject, bool waveFile);
@@ -131,6 +131,9 @@ protected:
 
 	void GenMOTObj(CVector<_BINARY>& vecbiData, CVector<_BINARY>& vecbiSeg, const _BOOLEAN bHeader, const int iSegNum, const int iTranspID, const _BOOLEAN bLastSeg);
 
+	unsigned int encodedSize = 0;
+	int reedSolomonLevel = 0;
+	int transportOffset = 0;
 	CMOTObject		MOTObject;
 	CMOTObjSegm		MOTObjSegments;
 
@@ -148,6 +151,7 @@ protected:
 
 
 /* Decoder ------------------------------------------------------------------ */
+#ifndef EASYDRF_FILE_ENCODER
 class CMOTDABDec
 {
 public:
@@ -199,4 +203,6 @@ void GetName(CMOTObjectRaw& MOTObjectRaw);
 void RSdecode(unsigned char* RSbuffer, unsigned int  DecTransportIDc, bool RSswc); //added DM
 
 void EraseNew();
+
+#endif
 #endif // !defined(DABMOT_H__3B0UBVE98732KJVEW363E7A0D31912__INCLUDED_)

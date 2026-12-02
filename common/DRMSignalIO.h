@@ -35,7 +35,10 @@
 #include "matlib/Matlib.h"
 #include "TransmitterFilter.h"
 
-#include "../sound/sound.h"
+#ifdef EASYDRF_FILE_ENCODER
+#include <functional>
+#else
+#include "../sound/Sound.h"
 
 extern int paintmode;
 extern int moderestore;
@@ -44,6 +47,8 @@ extern CComplexVector audio;
 extern int readout;
 extern int IsRX2;
 extern HWND mainwindow;
+
+#endif
 
 /* Definitions ****************************************************************/
 #define	METER_FLY_BACK				15
@@ -90,7 +95,13 @@ class CTransmitData : public CTransmitterModul<_COMPLEX, _COMPLEX>
 public:
 	enum EOutFormat {OF_REAL_VAL /* real valued */, OF_IQ /* I / Q */, OF_EP /* envelope / phase */};
 
+#ifdef EASYDRF_FILE_ENCODER
+	using SampleWriter = std::function<void(const CVector<short>&)>;
+	CTransmitData(SampleWriter write, double gain) : writeSamples(write), outputGain(gain),
+		eOutputFormat(OF_REAL_VAL), rDefCarOffset(VIRTUAL_INTERMED_FREQ) {}
+#else
 	CTransmitData(CSound* pNS) : pSound(pNS), eOutputFormat(OF_REAL_VAL), rDefCarOffset((_REAL) VIRTUAL_INTERMED_FREQ) {}
+#endif
 	void SetIQOutput(const EOutFormat eFormat) {eOutputFormat = eFormat;}
 	EOutFormat GetIQOutput() {return eOutputFormat;}
 	virtual ~CTransmitData();
@@ -100,7 +111,12 @@ public:
 		{rDefCarOffset = rNewCarOffset;}
 
 protected:
-	CSound*			pSound;
+#ifdef EASYDRF_FILE_ENCODER
+	SampleWriter writeSamples;
+	double outputGain;
+#else
+	CSound* pSound;
+#endif
 	CVector<short>	vecsDataOut;
 	int				iBlockCnt;
 	int				iNumBlocks;
@@ -146,6 +162,7 @@ protected:
 	virtual void ProcessDataInternal(CParameter& Parameter);
 };
 
+#ifndef EASYDRF_FILE_ENCODER
 class CHanningWindow
 {
 public:
@@ -197,5 +214,7 @@ protected:
 	virtual void InitInternal(CParameter& ReceiverParam);
 	virtual void ProcessDataInternal(CParameter& ReceiverParam);
 };
+
+#endif
 
 #endif // !defined(DRMSIGNALIO_H__3B0BA660_CA63_4344_B_23E7A0D31912__INCLUDED_)
